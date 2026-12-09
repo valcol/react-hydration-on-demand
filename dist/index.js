@@ -20,6 +20,9 @@ var _excluded = ["wrapperProps"],
   _excluded4 = ["as"];
 function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, "default": e }; if (null === e || "object" != _typeof(e) && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (var _t in e) "default" !== _t && {}.hasOwnProperty.call(e, _t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, _t)) && (i.get || i.set) ? o(f, _t, i) : f[_t] = e[_t]); return f; })(e, t); }
 var isClientSide = _exenv["default"].canUseDOM;
+var EMPTY_CONTENT = {
+  __html: ""
+};
 var eventListenerOptions = {
   once: true,
   capture: true,
@@ -157,10 +160,15 @@ var withHydrationOnDemandClientSide = function withHydrationOnDemandClientSide(_
           return;
         }
         var options = getOptions();
-        var observer = new IntersectionObserver(function (_ref7) {
-          var _ref8 = (0, _slicedToArray2["default"])(_ref7, 1),
-            entry = _ref8[0];
-          if (!entry.isIntersecting || !(entry.intersectionRatio > 0)) return;
+        // An intersecting entry can legitimately report an
+        // intersectionRatio of 0 (edge-adjacent or zero-area target),
+        // and with the default threshold no further notification comes
+        // until the target leaves and re-enters: rely on isIntersecting
+        // only, and look at every entry of the batch.
+        var observer = new IntersectionObserver(function (entries) {
+          if (!entries.some(function (entry) {
+            return entry.isIntersecting;
+          })) return;
           hydrate();
         }, options);
         cleanupFunctions.current.push(function () {
@@ -203,9 +211,7 @@ var withHydrationOnDemandClientSide = function withHydrationOnDemandClientSide(_
       }, []);
       if (!isHydrated) return /*#__PURE__*/_react["default"].createElement(WrapperComponent, (0, _extends2["default"])({
         ref: rootRef,
-        dangerouslySetInnerHTML: {
-          __html: ""
-        },
+        dangerouslySetInnerHTML: EMPTY_CONTENT,
         suppressHydrationWarning: true
       }, wrapperPropsRest));
       return /*#__PURE__*/_react["default"].createElement(WrapperComponent, wrapperPropsRest, /*#__PURE__*/_react["default"].createElement(WrappedComponent, props));
