@@ -118,9 +118,13 @@ const withHydrationOnDemandClientSide =
                 }
 
                 const options = getOptions();
-                const observer = new IntersectionObserver(([entry]) => {
-                    if (!entry.isIntersecting || !(entry.intersectionRatio > 0))
-                        return;
+                // An intersecting entry can legitimately report an
+                // intersectionRatio of 0 (edge-adjacent or zero-area target),
+                // and with the default threshold no further notification comes
+                // until the target leaves and re-enters: rely on isIntersecting
+                // only, and look at every entry of the batch.
+                const observer = new IntersectionObserver((entries) => {
+                    if (!entries.some((entry) => entry.isIntersecting)) return;
 
                     hydrate();
                 }, options);

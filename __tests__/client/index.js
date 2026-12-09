@@ -363,6 +363,70 @@ describe("With SSR", () => {
     expect(disconnect).toHaveBeenCalled();
   });
 
+  test("Render correctly client side, on visible, intersecting entry with intersectionRatio 0", async () => {
+    const elem = document.createElement("div");
+    elem.innerHTML = SSRhtml;
+
+    window.IntersectionObserver = class IntersectionObserver {
+      constructor(cb) {
+        this.cb = cb;
+      }
+      observe() {
+        this.cb([{ isIntersecting: true, intersectionRatio: 0 }], this);
+      }
+      disconnect() {}
+    };
+
+    const ComponentWithHydrationOnDemandClient = withHydrationOnDemand({
+      on: ["visible"],
+    })(Component);
+
+    const { getByText } = render(
+      <ComponentWithHydrationOnDemandClient label={clientSideText} />,
+      {
+        container: elem,
+        hydrate: true,
+      }
+    );
+
+    await waitFor(() => getByText(clientSideText));
+  });
+
+  test("Render correctly client side, on visible, intersecting entry not first in batch", async () => {
+    const elem = document.createElement("div");
+    elem.innerHTML = SSRhtml;
+
+    window.IntersectionObserver = class IntersectionObserver {
+      constructor(cb) {
+        this.cb = cb;
+      }
+      observe() {
+        this.cb(
+          [
+            { isIntersecting: false, intersectionRatio: 0 },
+            { isIntersecting: true, intersectionRatio: 0.5 },
+          ],
+          this
+        );
+      }
+      disconnect() {}
+    };
+
+    const ComponentWithHydrationOnDemandClient = withHydrationOnDemand({
+      on: ["visible"],
+    })(Component);
+
+    const { getByText } = render(
+      <ComponentWithHydrationOnDemandClient label={clientSideText} />,
+      {
+        container: elem,
+        hydrate: true,
+      }
+    );
+
+    await waitFor(() => getByText(clientSideText));
+  });
+
   test("Client side, execute onBefore before hydration", async () => {
     const elem = document.createElement("div");
     elem.innerHTML = SSRhtml;
